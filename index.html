@@ -282,16 +282,17 @@
            ========================================================================== */
         .hero {
             position: relative;
-            min-height: 90vh;
+            min-height: 92vh;
             display: flex;
-            align-items: center;
+            align-items: flex-end;
             justify-content: center;
             text-align: center;
-            padding: 130px 20px 95px;
+            padding: 150px 20px 85px;
             overflow: hidden;
-            background-image: var(--hero-bg-image, url('1796095137102_1486618724839690931_5974669755086184440_2a50436e9838a59a21271fd716f02e35.jpg'));
+            background-color: #3D332B;
+            background-image: var(--hero-bg-image, url('https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1800&q=85'));
             background-size: cover;
-            background-position: center 22%;
+            background-position: center 20%;
             background-attachment: fixed;
         }
 
@@ -301,8 +302,8 @@
             inset: 0;
             background: linear-gradient(
                 180deg,
-                rgba(43, 33, 25, 0.5) 0%,
-                rgba(61, 46, 34, 0.45) 55%,
+                rgba(43, 33, 25, 0.22) 0%,
+                rgba(43, 33, 25, 0.42) 52%,
                 var(--bg-cream) 100%
             );
             z-index: 1;
@@ -1472,10 +1473,9 @@
                 <a href="#khoanh-khac" class="btn btn-gold">📷 XEM KHOẢNH KHẮC</a>
                 <button class="btn btn-outline" onclick="openSlideshow()">🎞️ TRÌNH CHIẾU KỶ NIỆM</button>
                 <button class="btn btn-outline" onclick="openQuickAddModal()">❤️ THÊM KỶ NIỆM</button>
-                <label class="btn btn-outline" style="cursor: pointer;" title="Chọn ảnh nền trang chủ từ thiết bị">
+                <button class="btn btn-outline" onclick="openHeroBgModal()" title="Thay đổi ảnh nền trang chủ">
                     🖼️ ĐỔI ẢNH NỀN
-                    <input type="file" id="heroBgFileInput" accept="image/*" style="display: none;" onchange="changeHeroBackground(event)">
-                </label>
+                </button>
             </div>
         </div>
     </section>
@@ -2047,6 +2047,32 @@
         </div>
     </div>
 
+    <!-- 12. Modal Đổi Ảnh Nền Trang Chủ -->
+    <div class="modal-backdrop" id="heroBgModal">
+        <div class="modal-dialog" style="max-width: 480px;">
+            <button class="modal-close" onclick="closeAllModals()"><i class="fa-solid fa-xmark"></i></button>
+            <h3 style="font-size: 1.7rem; margin-bottom: 14px;">🖼️ Đổi Ảnh Nền Trang Chủ</h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">Chọn bức ảnh gia đình yêu thích từ điện thoại/máy tính hoặc dán đường dẫn URL để làm hình nền chính.</p>
+            <form onsubmit="saveHeroBackgroundForm(event)">
+                <div class="form-group">
+                    <label class="form-label">Chọn ảnh từ thiết bị *</label>
+                    <input type="file" id="heroBgFileInput" class="form-control" accept="image/*" onchange="previewHeroBgFile(event)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hoặc dán đường dẫn URL ảnh</label>
+                    <input type="url" id="heroBgUrlInput" class="form-control" placeholder="https://...">
+                </div>
+                <div id="heroBgPreviewBox" style="margin-bottom: 14px; display: none;">
+                    <img id="heroBgPreviewImg" src="" alt="Xem trước ảnh nền" style="width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; border: 1px solid var(--bg-sand);">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeAllModals()">Hủy</button>
+                    <button type="submit" class="btn btn-primary btn-sm">💾 Lưu Ảnh Nền</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast Thông Báo -->
     <div class="toast-container" id="toastContainer"></div>
 
@@ -2120,28 +2146,6 @@
                     member: 'Bé Sóc, Mẹ Lan',
                     desc: 'Chiếc cặp sách còn thơm mùi mới, đôi mắt con vừa háo hức vừa rụt rè nắm chặt tay mẹ trước cổng trường.',
                     url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=900&q=80',
-                    favorite: false,
-                    comments: []
-                },
-                {
-                    id: 'p5',
-                    title: 'Sum vầy bên mâm cơm Tết đoàn viên',
-                    date: '2026-01-29',
-                    album: 'Lễ & Tết',
-                    member: 'Ông Bà, Bố Mẹ, Các Con',
-                    desc: 'Không khí ấm cúng ngày đầu năm mới khi ba thế hệ cùng quây quần chúc Tết và trao nhau những phong bao lì xì đỏ thắm.',
-                    url: 'https://images.unsplash.com/photo-1543269865-cbf427effbad?auto=format&fit=crop&w=900&q=80',
-                    favorite: true,
-                    comments: []
-                },
-                {
-                    id: 'p6',
-                    title: 'Bữa sáng bình yên ngày Chủ Nhật',
-                    date: '2025-05-18',
-                    album: 'Cuộc sống hàng ngày',
-                    member: 'Bố Minh, Bé Bông',
-                    desc: 'Những điều giản dị nhất như cùng nhau làm bánh pancake buổi sáng lại chính là ký ức ngọt ngào nhất.',
-                    url: 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=900&q=80',
                     favorite: false,
                     comments: []
                 }
@@ -2273,22 +2277,52 @@
             };
         }
 
+        const DEFAULT_HERO_BG = 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=1800&q=85';
+        let pendingHeroBgData = '';
+
         function applyHeroBackground() {
             const heroEl = document.getElementById('trang-chu');
             if (!heroEl) return;
-            const bgSrc = appData.heroBg || '1796095137102_1486618724839690931_5974669755086184440_2a50436e9838a59a21271fd716f02e35.jpg';
-            heroEl.style.setProperty('--hero-bg-image', `url('${bgSrc}')`);
+            const bgSrc = (appData.heroBg && appData.heroBg.trim() !== '') ? appData.heroBg : DEFAULT_HERO_BG;
+            heroEl.style.setProperty('--hero-bg-image', `url("${bgSrc}")`);
+            heroEl.style.backgroundImage = `url("${bgSrc}")`;
         }
 
-        async function changeHeroBackground(event) {
+        function openHeroBgModal() {
+            pendingHeroBgData = '';
+            document.getElementById('heroBgFileInput').value = '';
+            document.getElementById('heroBgUrlInput').value = (appData.heroBg && appData.heroBg.startsWith('http')) ? appData.heroBg : '';
+            const previewBox = document.getElementById('heroBgPreviewBox');
+            if (appData.heroBg) {
+                document.getElementById('heroBgPreviewImg').src = appData.heroBg;
+                previewBox.style.display = 'block';
+            } else {
+                previewBox.style.display = 'none';
+            }
+            document.getElementById('heroBgModal').classList.add('open');
+        }
+
+        async function previewHeroBgFile(event) {
             const file = event.target.files[0];
             if (!file) return;
-            showToast('⏳ Đang cập nhật ảnh nền trang chủ...');
-            const compressed = await compressImageFile(file, 1600, 0.82);
-            appData.heroBg = compressed;
+            pendingHeroBgData = await compressImageFile(file, 1600, 0.82);
+            document.getElementById('heroBgPreviewImg').src = pendingHeroBgData;
+            document.getElementById('heroBgPreviewBox').style.display = 'block';
+        }
+
+        async function saveHeroBackgroundForm(e) {
+            e.preventDefault();
+            const urlVal = document.getElementById('heroBgUrlInput').value.trim();
+            const finalBg = pendingHeroBgData || urlVal;
+            if (!finalBg) {
+                showToast('⚠️ Vui lòng chọn một bức ảnh hoặc nhập URL ảnh!', 'error');
+                return;
+            }
+            appData.heroBg = finalBg;
             applyHeroBackground();
+            closeAllModals();
             await saveData();
-            showToast('🖼️ Đã cập nhật ảnh nền trang chủ thành công!');
+            showToast('🖼️ Đã cập nhật và đồng bộ ảnh nền trang chủ!');
         }
 
         function openFamilyDB() {
@@ -2366,18 +2400,111 @@
         let pendingUploadedPhotos = [];
         let pendingVideoDataUrl = '';
         let pendingVideoThumbnail = '';
+        let pendingVideoFile = null;
 
-        function buildCloudSafePayload(dataObj) {
-            const clone = JSON.parse(JSON.stringify(dataObj));
-            if (Array.isArray(clone.videos)) {
-                clone.videos = clone.videos.map((v) => {
-                    if (v.url && v.url.startsWith('data:') && v.url.length > 2500000) {
-                        return { ...v, url: '', localOnlyVideo: true };
+        function compressVideoFile(file, maxDim = 640, targetBitrate = 650000) {
+            return new Promise((resolve) => {
+                if (file.size <= 4 * 1024 * 1024) {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => resolve('');
+                    reader.readAsDataURL(file);
+                    return;
+                }
+
+                const tempUrl = URL.createObjectURL(file);
+                const video = document.createElement('video');
+                video.src = tempUrl;
+                video.muted = true;
+                video.playsInline = true;
+
+                video.onloadedmetadata = () => {
+                    if (!window.MediaRecorder || typeof video.captureStream !== 'function') {
+                        URL.revokeObjectURL(tempUrl);
+                        if (file.size <= 14 * 1024 * 1024) {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.readAsDataURL(file);
+                        } else {
+                            resolve('');
+                        }
+                        return;
                     }
-                    return v;
-                });
+
+                    let w = video.videoWidth || 640;
+                    let h = video.videoHeight || 360;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+
+                    const stream = canvas.captureStream(24);
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const srcNode = audioCtx.createMediaElementSource(video);
+                        const dest = audioCtx.createMediaStreamDestination();
+                        srcNode.connect(dest);
+                        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+                    } catch (_) {}
+
+                    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8')
+                        ? 'video/webm;codecs=vp8'
+                        : 'video/webm';
+                    const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: targetBitrate });
+                    const chunks = [];
+                    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                    recorder.onstop = () => {
+                        URL.revokeObjectURL(tempUrl);
+                        const blob = new Blob(chunks, { type: 'video/webm' });
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.readAsDataURL(blob);
+                    };
+
+                    recorder.start();
+                    video.muted = false;
+                    video.volume = 0.01;
+                    video.play().catch(() => {
+                        video.muted = true;
+                        video.play();
+                    });
+
+                    const drawFrame = () => {
+                        if (video.paused || video.ended) return;
+                        ctx.drawImage(video, 0, 0, w, h);
+                        requestAnimationFrame(drawFrame);
+                    };
+                    drawFrame();
+
+                    video.onended = () => {
+                        if (recorder.state !== 'inactive') recorder.stop();
+                    };
+                };
+
+                video.onerror = () => {
+                    URL.revokeObjectURL(tempUrl);
+                    resolve('');
+                };
+            });
+        }
+
+        function normalizePlayableVideoUrl(rawUrl) {
+            if (!rawUrl) return '';
+            const driveMatch = rawUrl.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+            if (driveMatch) {
+                return `https://drive.google.com/file/d/${driveMatch[1]}/preview`;
             }
-            return clone;
+            return rawUrl;
         }
 
         async function saveData(options = {}) {
@@ -2387,11 +2514,10 @@
 
             if (!skipCloud && !window.isApplyingRemoteData && typeof window.cloudCallbacks.saveAll === 'function') {
                 try {
-                    const cloudPayload = buildCloudSafePayload(appData);
-                    await window.cloudCallbacks.saveAll(cloudPayload);
+                    await window.cloudCallbacks.saveAll(appData);
                 } catch (err) {
                     console.error('Lỗi đồng bộ Cloud:', err);
-                    showToast('⚠️ Đã lưu an toàn trên máy! (Cloud từ chối gói tin quá lớn hoặc giới hạn quyền ghi)', 'error');
+                    showToast('⚠️ Đã lưu trên máy! Nếu video quá dài, hãy tải lên YouTube/Google Drive và dán link để xem trên mọi máy.', 'error');
                 }
             }
         }
@@ -2771,12 +2897,12 @@
                 container.innerHTML = `
                     <div style="color: #FFFDF9; padding: 32px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px;">
                         <div style="font-size: 2.2rem;">📱</div>
-                        <strong>Video này được lưu tạm trên thiết bị khác</strong>
-                        <p style="font-size: 0.88rem; color: #D4C5B6;">Hãy nhấn biểu tượng ✏️ Chỉnh sửa trên thẻ video và chọn lại file video hoặc dán link YouTube để xem trên điện thoại.</p>
+                        <strong>Video cũ này chưa được đồng bộ dữ liệu lên Cloud</strong>
+                        <p style="font-size: 0.88rem; color: #D4C5B6;">Bạn chỉ cần nhấn biểu tượng ✏️ Chỉnh sửa trên thẻ video và chọn lại file video (hoặc dán link YouTube / Google Drive) để đồng bộ phát trên tất cả các máy!</p>
                     </div>
                 `;
-            } else if (video.url.includes('youtube.com') || video.url.includes('youtu.be')) {
-                let embedUrl = video.url;
+            } else if (video.url.includes('youtube.com') || video.url.includes('youtu.be') || video.url.includes('drive.google.com')) {
+                let embedUrl = normalizePlayableVideoUrl(video.url);
                 const match = video.url.match(/(?:v=|youtu\.be\/|shorts\/)([^&?]+)/);
                 if (match) embedUrl = `https://www.youtube.com/embed/${match[1]}?autoplay=1&playsinline=1`;
                 container.innerHTML = `<iframe width="100%" height="100%" src="${embedUrl}" frameborder="0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
@@ -3096,57 +3222,40 @@
             document.getElementById('videoThumbPreviewWrap').style.display = 'none';
             pendingVideoDataUrl = '';
             pendingVideoThumbnail = '';
+            pendingVideoFile = null;
             document.getElementById('videoModal').classList.add('open');
         }
 
         async function handleVideoFileSelect(event) {
             const file = event.target.files[0];
             if (!file) return;
-            showToast('⏳ Đang trích xuất ảnh bìa từ video...');
+            pendingVideoFile = file;
+            showToast('⏳ Đang tối ưu video để đồng bộ đa thiết bị...');
 
-            if (file.size <= 15 * 1024 * 1024) {
-                pendingVideoDataUrl = await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = () => resolve(reader.result);
-                    reader.readAsDataURL(file);
-                });
-            } else {
-                pendingVideoDataUrl = URL.createObjectURL(file);
-            }
+            const previewBlobUrl = URL.createObjectURL(file);
+            const meta = await extractVideoMetadataAndThumb(previewBlobUrl);
+            URL.revokeObjectURL(previewBlobUrl);
 
-            const meta = await extractVideoMetadataAndThumb(pendingVideoDataUrl);
             document.getElementById('videoOrientationInput').value = meta.orientation;
             if (meta.thumb) {
                 pendingVideoThumbnail = meta.thumb;
                 document.getElementById('videoThumbPreviewImg').src = meta.thumb;
                 document.getElementById('videoThumbPreviewWrap').style.display = 'block';
             }
-            showToast(`✅ Đã nhận diện video ${meta.orientation === 'portrait' ? 'khung dọc' : 'khung ngang'}!`);
-        }
 
-        function editVideo(videoId) {
-            const video = appData.videos.find(v => v.id === videoId);
-            if (!video) return;
-            openVideoModal();
-            document.getElementById('videoModalTitle').textContent = '✏️ Chỉnh Sửa Video Gia Đình';
-            document.getElementById('videoEditId').value = video.id;
-            document.getElementById('videoUrlInput').value = video.url && video.url.startsWith('http') ? video.url : '';
-            document.getElementById('videoOrientationInput').value = video.orientation || 'landscape';
-            document.getElementById('videoThumbInput').value = video.thumb && video.thumb.startsWith('http') ? video.thumb : '';
-            document.getElementById('videoTitleInput').value = video.title;
-            document.getElementById('videoDateInput').value = video.date;
-            document.getElementById('videoDescInput').value = video.desc || '';
-            if (video.thumb) {
-                pendingVideoThumbnail = video.thumb;
-                document.getElementById('videoThumbPreviewImg').src = video.thumb;
-                document.getElementById('videoThumbPreviewWrap').style.display = 'block';
+            const compressedDataUrl = await compressVideoFile(file);
+            if (compressedDataUrl) {
+                pendingVideoDataUrl = compressedDataUrl;
+                showToast(`✅ Sẵn sàng đồng bộ video ${meta.orientation === 'portrait' ? 'khung dọc' : 'khung ngang'} lên mọi máy!`);
+            } else {
+                showToast('⚠️ Video quá lớn (>15MB), hãy tải lên YouTube/Google Drive và dán link vào ô bên dưới!', 'error');
             }
         }
 
         async function saveVideo(e) {
             e.preventDefault();
             const editId = document.getElementById('videoEditId').value;
-            const urlInput = document.getElementById('videoUrlInput').value.trim();
+            const urlInput = normalizePlayableVideoUrl(document.getElementById('videoUrlInput').value.trim());
             const thumbInput = document.getElementById('videoThumbInput').value.trim();
             const orientation = document.getElementById('videoOrientationInput').value;
             const title = document.getElementById('videoTitleInput').value.trim();
@@ -3161,7 +3270,7 @@
                 if (match) finalThumb = `https://img.youtube.com/vi/${match[1]}/hqdefault.jpg`;
             }
 
-            if (!finalThumb && finalUrl && finalUrl.startsWith('http') && !finalUrl.includes('youtube')) {
+            if (!finalThumb && finalUrl && finalUrl.startsWith('http') && !finalUrl.includes('youtube') && !finalUrl.includes('drive.google.com')) {
                 const meta = await extractVideoMetadataAndThumb(finalUrl);
                 if (meta.thumb) finalThumb = meta.thumb;
             }
@@ -3173,10 +3282,13 @@
                     video.date = date;
                     video.desc = desc;
                     video.orientation = orientation;
-                    if (finalUrl) video.url = finalUrl;
+                    if (finalUrl) {
+                        video.url = finalUrl;
+                        video.localOnlyVideo = false;
+                    }
                     if (finalThumb) video.thumb = finalThumb;
                 }
-                showToast('✅ Đã cập nhật video gia đình!');
+                showToast('✅ Đã cập nhật và đồng bộ video gia đình!');
             } else {
                 appData.videos.unshift({
                     id: 'v_' + Date.now(),
@@ -3187,7 +3299,7 @@
                     thumb: finalThumb || 'https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=900&q=80',
                     url: finalUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
                 });
-                showToast('🎬 Đã thêm video gia đình mới!');
+                showToast('🎬 Đã thêm và đồng bộ video gia đình mới!');
             }
 
             saveData();
@@ -3445,9 +3557,29 @@
                 const db = getDatabase(app);
                 const familyRootRef = ref(db, "familyMemoriesData");
 
+                window.cloudCallbacks = window.cloudCallbacks || {};
                 window.cloudCallbacks.saveAll = async (dataToSave) => {
                     if (!dataToSave) return;
-                    await set(familyRootRef, dataToSave);
+                    const payload = JSON.parse(JSON.stringify(dataToSave));
+                    const videoChunksMap = {};
+
+                    if (Array.isArray(payload.videos)) {
+                        payload.videos = payload.videos.map((v) => {
+                            if (v.url && v.url.startsWith('data:') && v.url.length > 700000) {
+                                const chunkSize = 700000;
+                                const chunks = [];
+                                for (let i = 0; i < v.url.length; i += chunkSize) {
+                                    chunks.push(v.url.slice(i, i + chunkSize));
+                                }
+                                videoChunksMap[v.id] = chunks;
+                                return { ...v, url: `__CHUNKED__:${v.id}`, localOnlyVideo: false };
+                            }
+                            return v;
+                        });
+                    }
+
+                    payload.videoChunks = videoChunksMap;
+                    await set(familyRootRef, payload);
                 };
 
                 onValue(familyRootRef, (snapshot) => {
@@ -3466,9 +3598,17 @@
                     hasSeededInitialData = true;
                     window.isApplyingRemoteData = true;
 
+                    const chunksMap = remoteValue.videoChunks || {};
                     const normalizedRemote = normalizeData(remoteValue);
-                    if (Array.isArray(normalizedRemote.videos) && Array.isArray(appData.videos)) {
+                    if (Array.isArray(normalizedRemote.videos)) {
                         normalizedRemote.videos = normalizedRemote.videos.map((rv) => {
+                            if (rv.url && rv.url.startsWith('__CHUNKED__:')) {
+                                const vidId = rv.url.replace('__CHUNKED__:', '');
+                                const chunks = chunksMap[vidId];
+                                if (Array.isArray(chunks) && chunks.length > 0) {
+                                    return { ...rv, url: chunks.join(''), localOnlyVideo: false };
+                                }
+                            }
                             if (!rv.url || rv.localOnlyVideo) {
                                 const localMatch = appData.videos.find((lv) => lv.id === rv.id && lv.url);
                                 if (localMatch) {
