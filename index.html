@@ -40,7 +40,7 @@
             --transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
@@ -240,14 +240,12 @@
             text-align: center;
             padding: 130px 20px 90px;
             overflow: hidden;
-            /* Hình ảnh gia đình hạnh phúc trong khu vườn đầy nắng ấm buổi chiều */
             background-image: url('https://images.unsplash.com/photo-1511895426328-dc8714191300?auto=format&fit=crop&w=2000&q=85');
             background-size: cover;
             background-position: center 35%;
             background-attachment: fixed;
         }
 
-        /* Lớp phủ ánh nắng vàng ấm áp & mờ dịu để chữ nổi bật, tinh tế */
         .hero::before {
             content: '';
             position: absolute;
@@ -261,7 +259,6 @@
             z-index: 1;
         }
 
-        /* Hiệu ứng tia nắng ấm góc phải */
         .hero::after {
             content: '';
             position: absolute;
@@ -426,7 +423,6 @@
             font-size: 1.02rem;
         }
 
-        /* Thanh tìm kiếm & Bộ lọc thông minh */
         .search-filter-bar {
             background: var(--bg-warm-white);
             border: 1px solid rgba(139, 110, 91, 0.16);
@@ -531,7 +527,6 @@
             height: 340px;
             box-shadow: var(--shadow-soft);
             cursor: pointer;
-            group: true;
         }
 
         .featured-card img {
@@ -614,7 +609,6 @@
             box-shadow: 0 4px 12px rgba(122, 148, 126, 0.3);
         }
 
-        /* Masonry layout bằng CSS columns */
         .masonry-gallery {
             column-count: 3;
             column-gap: 22px;
@@ -1285,7 +1279,6 @@
             border: 1px solid var(--bg-sand);
         }
 
-        /* Quick Add Choice Grid */
         .quick-choice-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -1314,7 +1307,6 @@
             margin-bottom: 8px;
         }
 
-        /* Lightbox */
         .lightbox-dialog {
             background: #1C1612;
             color: #FFFDF9;
@@ -1375,7 +1367,6 @@
             color: var(--text-primary);
         }
 
-        /* Toast Notification */
         .toast-container {
             position: fixed;
             bottom: 24px;
@@ -1397,6 +1388,12 @@
             align-items: center;
             gap: 10px;
             animation: slideUp 0.3s ease;
+            transition: var(--transition);
+        }
+
+        .toast.error {
+            background: #B93838;
+            color: #FFFDF9;
         }
 
         /* ==========================================================================
@@ -1578,9 +1575,7 @@
                     <option value="event">🎉 Sự kiện</option>
                 </select>
             </div>
-            <div class="filter-pills" id="quickYearPills">
-                <!-- Các nút lọc nhanh theo năm sẽ được render bằng JS -->
-            </div>
+            <div class="filter-pills" id="quickYearPills"></div>
         </div>
     </section>
 
@@ -1724,7 +1719,7 @@
             <div style="max-width: 620px;">
                 <h3 style="font-size: 1.65rem; margin-bottom: 8px;">💾 Bảo Vệ Kỷ Niệm Gia Đình</h3>
                 <p style="color: var(--text-secondary); font-size: 0.94rem;">
-                    Toàn bộ dữ liệu được lưu an toàn trên trình duyệt của bạn. Hãy định kỳ sao lưu thành file JSON để lưu trữ trên Google Drive hoặc máy tính cá nhân.
+                    Dữ liệu được đồng bộ trực tiếp trên Cloud cho mọi máy tính và lưu dự phòng trên trình duyệt. Bạn có thể tải file JSON bất cứ lúc nào để lưu trữ riêng.
                 </p>
             </div>
             <div class="backup-actions">
@@ -2088,7 +2083,7 @@
          ====================================================================== -->
     <script>
         /* ----------------------------------------------------------------------
-           1. KHỞI TẠO DỮ LIỆU MẪU & LOCALSTORAGE
+           1. KHỞI TẠO DỮ LIỆU MẪU & ĐỒNG BỘ CLOUD / LOCALSTORAGE
            ---------------------------------------------------------------------- */
         const STORAGE_KEY = 'gia_dinh_yeu_thuong_data_v1';
 
@@ -2278,7 +2273,21 @@
             ]
         };
 
-        let appData = loadData();
+        function normalizeData(raw) {
+            const base = JSON.parse(JSON.stringify(SAMPLE_DATA));
+            if (!raw || typeof raw !== 'object') return base;
+            return {
+                albums: Array.isArray(raw.albums) && raw.albums.length ? raw.albums : base.albums,
+                photos: Array.isArray(raw.photos) ? raw.photos : [],
+                videos: Array.isArray(raw.videos) ? raw.videos : [],
+                events: Array.isArray(raw.events) ? raw.events : [],
+                timeline: Array.isArray(raw.timeline) ? raw.timeline : [],
+                journals: Array.isArray(raw.journals) ? raw.journals : [],
+                members: Array.isArray(raw.members) ? raw.members : []
+            };
+        }
+
+        let appData = loadLocalCache();
         let activeAlbum = 'all';
         let activeYear = 'all';
         let activeType = 'all';
@@ -2286,25 +2295,61 @@
         let currentLightboxList = [];
         let currentLightboxIndex = 0;
         let pendingUploadedPhotos = [];
+        let isApplyingRemoteData = false;
 
-        function loadData() {
+        const cloudCallbacks = {
+            saveAll: null
+        };
+
+        function loadLocalCache() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) return JSON.parse(raw);
+                if (raw) return normalizeData(JSON.parse(raw));
             } catch (e) {
                 console.error('Lỗi đọc localStorage:', e);
             }
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_DATA));
-            return JSON.parse(JSON.stringify(SAMPLE_DATA));
+            const initial = normalizeData(SAMPLE_DATA);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+            } catch (_) {}
+            return initial;
         }
 
-        function saveData() {
+        function saveLocalCache(dataObj = appData) {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-                renderAll();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
             } catch (e) {
-                showToast('⚠️ Dung lượng bộ nhớ trình duyệt đã đầy! Hãy sao lưu JSON và dùng ảnh nhẹ hơn.');
+                showToast('⚠️ Dung lượng bộ nhớ trình duyệt đã đầy! Hãy sao lưu JSON và dùng ảnh nhẹ hơn.', 'error');
             }
+        }
+
+        async function saveData(options = {}) {
+            const { skipCloud = false, forceCloud = false } = options;
+            saveLocalCache(appData);
+            renderAll();
+
+            if (!skipCloud && !isApplyingRemoteData && typeof cloudCallbacks.saveAll === 'function') {
+                if (!forceCloud && isDefaultSampleSnapshot(appData)) return;
+                try {
+                    await cloudCallbacks.saveAll(appData);
+                } catch (err) {
+                    console.error('Lỗi đồng bộ lên Firebase:', err);
+                    showToast(`Lỗi đồng bộ Cloud (${err.code || 'PERMISSION_DENIED'}): Kiểm tra Rules trên Firebase!`, 'error');
+                }
+            }
+        }
+
+        function isDefaultSampleSnapshot(dataObj) {
+            if (!dataObj) return false;
+            const photoIds = (dataObj.photos || []).map(p => p.id).join(',');
+            const samplePhotoIds = SAMPLE_DATA.photos.map(p => p.id).join(',');
+            return (
+                photoIds === samplePhotoIds &&
+                (dataObj.videos || []).length === SAMPLE_DATA.videos.length &&
+                (dataObj.events || []).length === SAMPLE_DATA.events.length &&
+                (dataObj.journals || []).length === SAMPLE_DATA.journals.length &&
+                (dataObj.members || []).length === SAMPLE_DATA.members.length
+            );
         }
 
         /* ----------------------------------------------------------------------
@@ -2330,17 +2375,17 @@
             return `Đã trôi qua ${diff} năm`;
         }
 
-        function showToast(message) {
+        function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
-            toast.className = 'toast';
+            toast.className = `toast ${type === 'error' ? 'error' : ''}`;
             toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
                 toast.style.transform = 'translateY(10px)';
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3500);
         }
 
         function readFileAsBase64(file) {
@@ -2372,7 +2417,6 @@
             document.getElementById('statMemories').textContent = totalMemories;
             document.getElementById('statYears').textContent = yearsSet.size;
 
-            // Render Year Filter Select & Pills
             const sortedYears = Array.from(yearsSet).sort((a, b) => b - a);
             const yearSelect = document.getElementById('yearFilterSelect');
             const pillsContainer = document.getElementById('quickYearPills');
@@ -3004,23 +3048,23 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (imported && Array.isArray(imported.photos)) {
-                        appData = imported;
-                        saveData();
-                        showToast('📥 Khôi phục dữ liệu gia đình thành công!');
+                        appData = normalizeData(imported);
+                        saveData({ forceCloud: true });
+                        showToast('📥 Khôi phục và đồng bộ dữ liệu gia đình thành công!');
                     } else {
-                        showToast('⚠️ File JSON không đúng định dạng album gia đình.');
+                        showToast('⚠️ File JSON không đúng định dạng album gia đình.', 'error');
                     }
                 } catch (err) {
-                    showToast('⚠️ Lỗi đọc file JSON.');
+                    showToast('⚠️ Lỗi đọc file JSON.', 'error');
                 }
             };
             reader.readAsText(file);
         }
 
         function resetSampleData() {
-            appData = JSON.parse(JSON.stringify(SAMPLE_DATA));
-            saveData();
-            showToast('🔄 Đã khôi phục dữ liệu mẫu ban đầu!');
+            appData = normalizeData(SAMPLE_DATA);
+            saveData({ forceCloud: true });
+            showToast('🔄 Đã khôi phục dữ liệu mẫu và cập nhật lên Cloud!');
         }
 
         /* ----------------------------------------------------------------------
@@ -3037,7 +3081,6 @@
             renderMembers();
         }
 
-        // Sự kiện tìm kiếm & bộ lọc
         document.getElementById('globalSearchInput').addEventListener('input', (e) => {
             searchQuery = e.target.value;
             renderAll();
@@ -3053,7 +3096,6 @@
             renderAll();
         });
 
-        // Menu mobile hamburger
         const hamburgerBtn = document.getElementById('hamburgerBtn');
         const navMenu = document.getElementById('navMenu');
         hamburgerBtn.addEventListener('click', () => {
@@ -3064,7 +3106,6 @@
             link.addEventListener('click', () => navMenu.classList.remove('open'));
         });
 
-        // Đóng modal khi click ra nền tối hoặc bấm ESC
         document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
             backdrop.addEventListener('click', (e) => {
                 if (e.target === backdrop) closeAllModals();
@@ -3079,15 +3120,87 @@
             }
         });
 
-        // Hiệu ứng header khi cuộn trang
         window.addEventListener('scroll', () => {
             const header = document.getElementById('header');
             if (window.scrollY > 40) header.classList.add('scrolled');
             else header.classList.remove('scrolled');
         });
 
-        // Khởi chạy lần đầu
         window.addEventListener('DOMContentLoaded', renderAll);
+    </script>
+
+    <!-- ======================================================================
+         FIREBASE REALTIME DATABASE SYNC (ĐỒNG BỘ DỮ LIỆU ĐA MÁY)
+         ====================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDzOUi0j50I_dMwA3JFRvUDMNdn1t84050",
+            authDomain: "quanlylaptop-be80a.firebaseapp.com",
+            databaseURL: "https://quanlylaptop-be80a-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "quanlylaptop-be80a",
+            storageBucket: "quanlylaptop-be80a.firebasestorage.app",
+            messagingSenderId: "302907383423",
+            appId: "1:302907383423:web:63896d3de22ab57978a94a",
+            measurementId: "G-7XWD7PZREX"
+        };
+
+        window.FIREBASE_CONFIG = firebaseConfig;
+        let firebaseInitialized = false;
+        let hasSeededInitialData = false;
+
+        const app = initializeApp(firebaseConfig);
+
+        window.initFirebaseRealtimeSync = function initFirebaseRealtimeSync() {
+            if (firebaseInitialized) return;
+            firebaseInitialized = true;
+
+            try {
+                const db = getDatabase(app);
+                const familyRootRef = ref(db, "familyMemoriesData");
+
+                cloudCallbacks.saveAll = async (dataToSave) => {
+                    if (!dataToSave) return;
+                    await set(familyRootRef, dataToSave);
+                };
+
+                onValue(familyRootRef, async (snapshot) => {
+                    const remoteValue = snapshot.val();
+
+                    if (!remoteValue) {
+                        if (!hasSeededInitialData) {
+                            hasSeededInitialData = true;
+                            try {
+                                await set(familyRootRef, normalizeData(SAMPLE_DATA));
+                            } catch (seedErr) {
+                                console.error('Lỗi khởi tạo dữ liệu mẫu lên Firebase:', seedErr);
+                            }
+                        }
+                        return;
+                    }
+
+                    hasSeededInitialData = true;
+                    isApplyingRemoteData = true;
+                    try {
+                        appData = normalizeData(remoteValue);
+                        saveLocalCache(appData);
+                        renderAll();
+                    } finally {
+                        isApplyingRemoteData = false;
+                    }
+                }, (err) => {
+                    console.error('Chi tiết lỗi Firebase:', err.code, err.message);
+                    showToast(`Lỗi Firebase (${err.code || 'PERMISSION_DENIED'}): Hãy kiểm tra Rules hoặc cấu hình!`, 'error');
+                });
+            } catch (err) {
+                console.error('Lỗi khởi tạo Firebase:', err);
+                showToast('Lỗi khởi tạo Firebase Realtime Database!', 'error');
+            }
+        };
+
+        window.initFirebaseRealtimeSync();
     </script>
 </body>
 </html>
