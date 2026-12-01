@@ -2308,9 +2308,57 @@
          ====================================================================== -->
     <script>
         /* ----------------------------------------------------------------------
-           1. KHỞI TẠO DỮ LIỆU MẪU & ĐỒNG BỘ CLOUD / LOCALSTORAGE
+           1. KHỞI TẠO DỮ LIỆU MẪU & ĐỒNG BỘ CLOUD / INDEXEDDB (KHÔNG GIỚI HẠN 5MB)
            ---------------------------------------------------------------------- */
         const STORAGE_KEY = 'gia_dinh_yeu_thuong_data_v2';
+        const IDB_NAME = 'GiaDinhYeuThuongDB';
+        const IDB_STORE = 'familyStore';
+
+        function openFamilyIDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('IndexedDB không được hỗ trợ'));
+                const request = indexedDB.open(IDB_NAME, 1);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveToIDB(dataObj) {
+            try {
+                const db = await openFamilyIDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(IDB_STORE);
+                    store.put(dataObj, STORAGE_KEY);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.warn('Không thể ghi IndexedDB:', err);
+                return false;
+            }
+        }
+
+        async function loadFromIDB() {
+            try {
+                const db = await openFamilyIDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.get(STORAGE_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                });
+            } catch (err) {
+                return null;
+            }
+        }
 
         const DEFAULT_ALBUMS = [
             { id: 'all', icon: '✨', name: 'Tất cả' },
@@ -2564,22 +2612,28 @@
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) return normalizeData(JSON.parse(raw));
             } catch (e) {
-                console.error('Lỗi đọc cache:', e);
+                console.warn('Đang chuyển sang IndexedDB dung lượng lớn:', e);
             }
             return normalizeData(SAMPLE_DATA);
         }
 
-        function saveLocalCache(dataObj = appData) {
+        async function saveLocalCache(dataObj = appData) {
+            // Ưu tiên lưu vào IndexedDB (sức chứa lớn, không bao giờ lỗi QuotaExceededError 5MB)
+            await saveToIDB(dataObj);
+
+            // Vẫn thử lưu bản nhẹ vào localStorage nếu đủ chỗ, nếu vượt 5MB thì tự dọn cache cũ mà không báo lỗi
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(dataObj));
             } catch (e) {
-                showToast('⚠️ Bộ nhớ trình duyệt đã đầy! Hãy sao lưu file JSON để bảo toàn dữ liệu.', 'error');
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch (_) {}
             }
         }
 
         async function saveData(options = {}) {
             const { skipCloud = false, forceCloud = false } = options;
-            saveLocalCache(appData);
+            await saveLocalCache(appData);
             renderAll();
 
             if (!skipCloud && !isApplyingRemoteData && typeof window.cloudCallbacks.saveAll === 'function') {
@@ -2609,7 +2663,7 @@
         /* ----------------------------------------------------------------------
            2. TỰ ĐỘNG NÉN ẢNH THÔNG MINH (IMAGE COMPRESSION)
            ---------------------------------------------------------------------- */
-        function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
+        function compressImageFile(file, maxWidth = 1080, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (event) => {
@@ -2877,10 +2931,32 @@
             if (video.url.includes('youtube.com') || video.url.includes('youtu.be')) {
                 let embedUrl = video.url;
                 const match = video.url.match(/(?:v=|youtu\.be\/|shorts\/)([^&?]+)/);
-                if (match) embedUrl = `https://www.youtube.com/embed/${match[1]}?autoplay=1`;
-                container.innerHTML = `<iframe width="100%" height="100%" src="${embedUrl}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+                if (match) embedUrl = `https://www.youtube.com/embed/${match[1]}?autoplay=1&playsinline=1&rel=0`;
+                container.innerHTML = `<iframe width="100%" height="100%" src="${embedUrl}" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
             } else {
-                container.innerHTML = `<video src="${video.url}" controls autoplay style="width:100%; height:100%; object-fit:contain;"></video>`;
+                container.innerHTML = `
+                    <video id="activeModalVideo" src="${video.url}" poster="${video.thumb || ''}" controls autoplay playsinline webkit-playsinline preload="metadata" style="width:100%; height:100%; object-fit:contain; background:#000;"></video>
+                `;
+                const vidEl = document.getElementById('activeModalVideo');
+                if (vidEl) {
+                    vidEl.onerror = () => {
+                        container.innerHTML = `
+                            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:24px; text-align:center; color:#FFFDF9;">
+                                <div style="font-size:2.4rem; margin-bottom:10px;">📱⚠️</div>
+                                <p style="font-weight:600; margin-bottom:6px;">Không thể phát video này trên điện thoại</p>
+                                <p style="font-size:0.86rem; color:#D4C5B6; max-width:420px;">
+                                    Video này trước đó được chọn bằng đường dẫn tạm từ thiết bị khác. Hãy nhấn nút <strong>Chỉnh sửa (✏️)</strong> và tải lại video (dưới 15MB) hoặc dán link YouTube / MP4 trực tuyến để xem được trên mọi điện thoại!
+                                </p>
+                            </div>
+                        `;
+                    };
+                    const playPromise = vidEl.play();
+                    if (playPromise !== undefined) {
+                        playPromise.catch(() => {
+                            // Trình duyệt điện thoại chặn tự phát có tiếng: giữ nguyên controls để người dùng chạm nút Play
+                        });
+                    }
+                }
             }
 
             document.getElementById('playerVideoTitle').textContent = video.title;
@@ -3236,7 +3312,7 @@
             pendingUploadedPhotos = [];
 
             for (const file of files) {
-                const compressed = await compressImageFile(file, 1280, 0.78);
+                const compressed = await compressImageFile(file, 1080, 0.72);
                 pendingUploadedPhotos.push(compressed);
                 const img = document.createElement('img');
                 img.src = compressed;
@@ -3430,8 +3506,7 @@
             if (!file) return;
 
             const objectUrl = URL.createObjectURL(file);
-            pendingVideoData.url = objectUrl;
-            showToast('⏳ Đang trích xuất ảnh bìa từ video...');
+            showToast('⏳ Đang xử lý video & trích xuất ảnh bìa...');
 
             const extracted = await extractFrameFromVideo(objectUrl);
             if (extracted.thumb) {
@@ -3441,7 +3516,24 @@
             }
             document.getElementById('videoOrientationInput').value = extracted.orientation;
             pendingVideoData.orientation = extracted.orientation;
-            showToast('✅ Đã trích xuất ảnh bìa & nhận diện khung hình!');
+
+            // Chuyển video nhỏ (< 15MB) sang Data URL để lưu bền vững và xem được trên điện thoại
+            if (file.size <= 15 * 1024 * 1024) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    pendingVideoData.url = reader.result;
+                    URL.revokeObjectURL(objectUrl);
+                    showToast('✅ Đã sẵn sàng lưu video để xem trên cả điện thoại & máy tính!');
+                };
+                reader.onerror = () => {
+                    pendingVideoData.url = objectUrl;
+                    showToast('✅ Đã trích xuất ảnh bìa video!');
+                };
+                reader.readAsDataURL(file);
+            } else {
+                pendingVideoData.url = objectUrl;
+                showToast('⚠️ Video lớn hơn 15MB nên chỉ phát tạm trên máy này. Để xem trên điện thoại, hãy dùng video nhẹ hơn hoặc dán link YouTube/Drive!', 'error');
+            }
         }
 
         function openVideoModal() {
@@ -3461,7 +3553,8 @@
             openVideoModal();
             document.getElementById('videoModalTitle').textContent = '✏️ Chỉnh Sửa Video Gia Đình';
             document.getElementById('videoEditId').value = video.id;
-            document.getElementById('videoUrlInput').value = video.url && !video.url.startsWith('blob:') ? video.url : '';
+            const isPortableUrl = video.url && !video.url.startsWith('blob:') && !video.url.startsWith('data:');
+            document.getElementById('videoUrlInput').value = isPortableUrl ? video.url : '';
             document.getElementById('videoThumbInput').value = video.thumb && !video.thumb.startsWith('data:') ? video.thumb : '';
             document.getElementById('videoOrientationInput').value = video.orientation || 'horizontal';
             document.getElementById('videoTitleInput').value = video.title || '';
@@ -3808,7 +3901,15 @@
             else header.classList.remove('scrolled');
         });
 
-        window.addEventListener('DOMContentLoaded', renderAll);
+        window.addEventListener('DOMContentLoaded', async () => {
+            const idbCached = await loadFromIDB();
+            if (idbCached) {
+                appData = normalizeData(idbCached);
+            } else {
+                await saveToIDB(appData);
+            }
+            renderAll();
+        });
     </script>
 
     <!-- ======================================================================
